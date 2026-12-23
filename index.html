@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Saltline</title>
+<meta name="claude:search" content="Saltline, a first-person tactical shooter game that runs in the browser. Two squads of four fight over two sites in a coastal salt works: attackers plant a charge, defenders stop or defuse it, and you buy weapons between rounds. 3D graphics with low sun, wet paving, bloom and shadows. Similar genre to round-based team FPS and bomb-defusal shooters, played against bots.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Saira:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff7ec;--dim:#fff7ecc4;--deep:#0d2a30;--teal:#5fe0dc;--coral:#ff7d4d;--pane:#0b2126d9}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#0d2a30;color:var(--ink);font:500 16px/1.4 Saira,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,.n{font-family:"Saira Condensed",Impact,sans-serif;font-weight:800;line-height:1}
+button{font:600 16px Saira,system-ui,sans-serif;color:inherit;background:#ffffff1a;border:0;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{background:#ffffff33}button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+[hidden]{display:none!important}
+.hud{position:fixed;pointer-events:none;text-shadow:0 1px 3px #000a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="scope" class="hud" hidden></div><div id="hurt" class="hud"></div><div id="white" class="hud"></div>
+<style>
+#scope{inset:0;background:radial-gradient(circle at center,transparent 0 min(41vh,41vw),#000 calc(min(41vh,41vw) + 3px))}
+#scope::before,#scope::after{content:"";position:absolute;background:#000}#scope::before{left:50%;top:0;bottom:0;width:1px}#scope::after{top:50%;left:0;right:0;height:1px}
+#hurt{inset:0;opacity:0;background:radial-gradient(ellipse,transparent 45%,#c22a10b0)}#white{inset:0;background:#fff;opacity:0}
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{top:0;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;background:var(--pane)}
+#top .s{padding:6px 14px;font-size:32px;display:flex;gap:10px;align-items:center}#top .s i{display:flex;gap:4px}#top .s b{width:9px;height:18px;background:currentColor}#top .s b.d{opacity:.2}
+#sq0{color:var(--c0)}#sq1{color:var(--c1)}#clock{min-width:104px;text-align:center;font-size:36px;padding:7px 10px 5px;background:#0008}#clock.hot{color:var(--coral)}
+#radar{left:14px;top:14px;width:clamp(120px,21vw,210px);aspect-ratio:80/64;background:#0b2126b0}#radar canvas{width:100%;height:100%;display:block}
+#money{left:14px;top:calc(clamp(120px,21vw,210px)*.8 + 20px);font-size:28px;color:#bff3c0}
+#vit{left:0;bottom:0;display:flex;gap:18px;padding:8px 24px 8px 16px;background:linear-gradient(90deg,var(--pane) 70%,transparent)}
+#vit div{display:flex;align-items:baseline;gap:8px}#vit .n,#amm .n{font-size:44px}#vit span,#amm span{color:var(--dim)}
+#amm{right:0;bottom:0;text-align:right;padding:8px 16px 8px 40px;background:linear-gradient(270deg,var(--pane) 70%,transparent)}#amm small{font:700 24px "Saira Condensed";color:var(--dim)}
+#slots{right:16px;bottom:96px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:15px}#slots div{opacity:.62}#slots .on{opacity:1;font-weight:600;color:var(--teal)}
+#feed{right:14px;top:14px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-size:14px;max-width:42vw}#feed div{background:var(--pane);padding:4px 10px}#feed .me{outline:2px solid var(--coral)}#feed em{font-style:normal;color:var(--dim);margin:0 6px}
+.T{color:#ffa27a}.C{color:#7be6e2}
+#x{left:50%;top:50%}#x i{position:absolute;background:#7dffda;box-shadow:0 0 0 1px #0009}#hm{left:50%;top:50%;opacity:0}#hm::before,#hm::after{content:"";position:absolute;width:26px;height:2px;left:-13px;top:-1px;background:linear-gradient(90deg,#fff 32%,transparent 32% 68%,#fff 68%);transform:rotate(45deg)}#hm::after{transform:rotate(-45deg)}#hm.k::before,#hm.k::after{filter:drop-shadow(0 0 0 var(--coral));background:linear-gradient(90deg,var(--coral) 32%,transparent 32% 68%,var(--coral) 68%)}
+#dir{left:50%;top:50%;opacity:0}#dir::before{content:"";position:absolute;left:-40px;top:-128px;width:80px;height:12px;background:var(--coral);clip-path:polygon(0 100%,50% 0,100% 100%,50% 45%)}
+#say{top:17%;left:0;right:0;text-align:center;opacity:0;transition:opacity .25s;padding:0 16px}#say h2{font-size:clamp(32px,6vw,58px);margin:0}#say p{margin:4px 0 0;font-size:18px}
+#tip{left:50%;transform:translateX(-50%);bottom:24%;background:var(--pane);padding:7px 14px;text-align:center}#prog{left:50%;bottom:33%;width:260px;margin-left:-130px}#prog div{height:10px;background:#0009}#prog div i{display:block;height:100%;background:var(--teal)}#prog p{margin:0 0 5px;text-align:center}
+.tag{position:fixed;left:0;top:0;font-size:13px;color:#7be6e2;white-space:nowrap;text-shadow:0 1px 3px #000}
+#spec{bottom:12%;left:0;right:0;text-align:center;font-size:18px}
+@media(max-width:640px){#top .s{font-size:24px;padding:4px 8px}#top .s i{display:none}#clock{font-size:26px;min-width:72px}#feed{top:58px;font-size:13px}#vit .n,#amm .n{font-size:30px}#vit{gap:10px;padding-left:10px}#slots{bottom:66px}#radar{top:52px;left:8px}#money{top:calc(clamp(120px,21vw,210px)*.8 + 56px);left:8px}}
+</style>
+<div id="hud" hidden>
+<div id="tags"></div>
+<div id="radar" class="hud"><canvas width="400" height="320"></canvas></div><div id="money" class="hud n"></div>
+<div id="top" class="hud"><div class="s n" id="sq0"><i></i><span></span></div><div class="n" id="clock"></div><div class="s n" id="sq1"><span></span><i></i></div></div>
+<div id="feed" class="hud"></div>
+<div id="x" class="hud"><i></i><i></i><i></i><i></i></div><div id="hm" class="hud"></div><div id="dir" class="hud"></div>
+<div id="say" class="hud"><h2></h2><p></p></div><div id="tip" class="hud" hidden></div>
+<div id="prog" class="hud" hidden><p></p><div><i></i></div></div><div id="spec" class="hud" hidden></div>
+<div id="vit" class="hud"><div><span>Health</span><b class="n" id="hp"></b></div><div><span>Armor</span><b class="n" id="ar"></b></div></div>
+<div id="slots" class="hud"></div>
+<div id="amm" class="hud"><span id="gn"></span><br><b class="n" id="am"></b> <small id="rs"></small></div>
+</div>
+<style>
+#touch{position:fixed;inset:0}#touch button{position:absolute;width:62px;height:62px;border-radius:50%;padding:0;background:#0b2126a6;font-size:14px}#look{position:absolute;inset:0}#stick{position:absolute;left:22px;bottom:84px;width:128px;height:128px;border-radius:50%;background:#0b212680}#stick i{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:#fff7ecb0}
+#touch #tf{right:22px;bottom:150px;width:84px;height:84px;background:#d9543acc}
+.pan{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:14px}
+#buy{background:#0008}#buy>div{background:#0d2a30f2;padding:18px;width:min(860px,100%)}#buy header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}#buy h2{font-size:32px;margin:0}
+#shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}#shop button{display:grid;text-align:left;gap:2px;padding:10px 12px;min-height:78px;align-content:space-between}#shop button:disabled{opacity:.38;cursor:default}#shop .own{background:#2f8f94}#shop small{color:var(--dim);font-weight:400;font-size:13px}#shop b{display:flex;justify-content:space-between}
+#board{background:#0007}#board table{background:#0d2a30f2;border-collapse:collapse;width:min(680px,100%);font-variant-numeric:tabular-nums}#board td,#board th{padding:7px 14px;text-align:right}#board td:first-child,#board th:first-child{text-align:left}#board th{color:var(--dim);font-weight:500}#board .hd td{font:800 24px "Saira Condensed";background:#ffffff14}#board .me{background:#ffffff1f}#board .dead{opacity:.5}
+</style>
+<div id="touch" hidden><div id="look"></div><div id="stick"><i></i></div>
+<button id="tf">Fire</button><button id="tj" style="right:22px;bottom:246px">Jump</button><button id="tr" style="right:118px;bottom:168px">Reload</button><button id="tc" style="right:112px;bottom:96px">Crouch</button><button id="te" style="right:190px;bottom:120px">Use</button><button id="tw" style="right:94px;bottom:242px">Swap</button><button id="ta" style="right:166px;bottom:200px">Aim</button><button id="tb" style="left:22px;bottom:226px">Buy</button><button id="tp" style="right:14px;top:92px;width:52px;height:52px">Pause</button></div>
+<div id="buy" class="pan" hidden><div><header><h2>Buy</h2><span class="n" id="bm" style="font-size:30px;color:#bff3c0"></span><button id="bx">Close (B)</button></header><div id="shop"></div></div></div>
+<div id="board" class="pan" hidden></div>
+<style>
+#menu{position:fixed;inset:0;overflow:auto;background:linear-gradient(90deg,#0d2a30f0 0,#0d2a30c4 min(440px,70%),transparent min(860px,150%));display:grid;align-items:center}
+#menu>div{padding:24px clamp(18px,5vw,72px);width:min(560px,100%)}#menu h1{font-size:clamp(60px,11vw,116px);margin:0;letter-spacing:-.01em}#menu .sub{margin:4px 0 20px;font-size:18px;max-width:34ch}
+#go{background:#d9482a;color:#fff;font:800 30px "Saira Condensed";width:100%;min-height:62px;margin:0 0 16px}#go:hover{background:#ee5a38}#go:disabled{background:#4a5d60;cursor:default}
+.row{display:flex;align-items:center;gap:10px;margin:7px 0}.row>span{flex:0 0 104px}.seg{display:flex;flex:1;gap:2px}.seg button{flex:1;padding:8px 6px}.seg [aria-pressed=true]{background:var(--ink);color:var(--deep)}
+input[type=range]{flex:1;accent-color:var(--coral);height:44px}#keys{margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:3px 18px;font-size:14px;color:var(--dim)}#keys b{color:var(--ink);font-weight:600}
+</style>
+<div id="menu"><div><h1>Saltline</h1><p class="sub" id="sub">Four against four in a tidal salt works. Plant the charge, or stop it.</p>
+<button id="go" disabled>Loading</button><button id="quit" hidden style="width:100%;margin:-8px 0 14px">Leave match</button>
+<div id="setup"><div class="row"><span>Start as</span><div class="seg" data-k="side"><button data-v="T">Attackers</button><button data-v="C">Defenders</button></div></div>
+<div class="row"><span>Bots</span><div class="seg" data-k="diff"><button data-v="0">Easy</button><button data-v="1">Normal</button><button data-v="2">Hard</button></div></div></div>
+<div class="row"><span>Graphics</span><div class="seg" data-k="gfx"><button data-v="0">Low</button><button data-v="1">Medium</button><button data-v="2">High</button></div></div>
+<label class="row"><span>Mouse speed</span><input id="sens" type="range" min="0.2" max="3" step="0.05"></label>
+<label class="row"><span>Volume</span><input id="vol" type="range" min="0" max="1" step="0.05"></label>
+<div id="keys"><span><b>W A S D</b> move</span><span><b>Mouse</b> aim, fire</span><span><b>Right click</b> scope, heavy stab</span><span><b>Space</b> jump</span><span><b>C</b> crouch</span><span><b>Shift</b> walk quietly</span><span><b>R</b> reload</span><span><b>1 2 3 4</b> weapons</span><span><b>E</b> plant, defuse, pick up</span><span><b>G</b> drop weapon</span><span><b>B</b> buy</span><span><b>Tab</b> scores</span></div>
+</div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="game.js"></script>
+</body></html>
